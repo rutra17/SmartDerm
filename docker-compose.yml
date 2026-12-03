@@ -28,7 +28,7 @@ services:
       - GEMINI_API_KEY=${GEMINI_API_KEY} 
       - PARTE1=AQ.Ab8RN6LMNlnkONpT5pOBVc0y
       - PARTE2=p_pK2ckQsEBREih-UIZAt1aQog
-      - GEMINI_API_KEY_NOVA=${PARTE_1}${PARTE_2}
+      - GEMINI_API_KEY_NOVA=${PARTE1}${PARTE2}
     depends_on:
       - postgres
       - minio
