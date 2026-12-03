@@ -26,6 +26,7 @@ services:
       - MINIO_ROOT_PASSWORD=SmartDermStorage2026
       - JWT_SECRET=ARTORIA
       - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_API_KEY_NOVA=SUA_NOVA_CHAVE_AQUI
     depends_on:
       - postgres
       - minio
@@ -65,7 +66,6 @@ services:
 # ==========================================
 # DISCOS VIRTUAIS (Volumes)
 # ==========================================
-# Isto garante que, se o servidor for desligado, os seus pacientes e imagens não desaparecem!
 volumes:
   pg_data:
   minio_data_v3:

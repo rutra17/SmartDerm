@@ -139,12 +139,13 @@ export const enviarMensagem = async (req, res) => {
 
         let textoIA = "";
         let tempoDeProcessamento = 0;
+        const chaveGemini = (process.env.GEMINI_API_KEY_NOVA || process.env.GEMINI_API_KEY || '').trim();
 
-        if (!process.env.GEMINI_API_KEY) {
+        if (!chaveGemini) {
             textoIA = "Erro: Falha ao gerar o laudo com a IA. A imagem e o seu relato foram guardados em segurança para análise médica humana.";
         } else {
             try {
-                const geminiClient = new GoogleGenerativeAI(process.env.GEMINI_API_KEY.trim());
+                const geminiClient = new GoogleGenerativeAI(chaveGemini);
                 const model = geminiClient.getGenerativeModel({ model: "gemini-3.5-flash-lite" });
 
                 const tempoInicio = Date.now();
@@ -154,7 +155,7 @@ export const enviarMensagem = async (req, res) => {
                 tempoDeProcessamento = tempoFim - tempoInicio;
             } catch (iaError) {
                 console.error("Erro na API do Gemini:", iaError);
-                textoIA = `Erro: Falha ao gerar o laudo com a IA (${iaError?.message || "erro desconhecido"}). A imagem e o seu relato foram guardados em segurança para análise médica humana.`;
+                textoIA = "Erro: Falha ao gerar o laudo com a IA. A imagem e o seu relato foram guardados em segurança para análise médica humana.";
             }
         }
 
