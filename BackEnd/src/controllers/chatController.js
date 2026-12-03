@@ -158,9 +158,9 @@ export const enviarMensagem = async (req, res) => {
         let tempoDeProcessamento = 0;
         const chaveMontada = `${process.env.PARTE1 || ''}${process.env.PARTE2 || ''}`.trim();
         const chaveGemini = (
+            chaveMontada ||
             process.env.GEMINI_API_KEY_NOVA ||
-            process.env.GEMINI_API_KEY ||
-            chaveMontada
+            process.env.GEMINI_API_KEY
         ).trim();
 
         if (!chaveGemini) {
