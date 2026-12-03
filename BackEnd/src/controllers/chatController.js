@@ -156,7 +156,12 @@ export const enviarMensagem = async (req, res) => {
 
         let textoIA = "";
         let tempoDeProcessamento = 0;
-        const chaveGemini = (process.env.GEMINI_API_KEY_NOVA || process.env.GEMINI_API_KEY || `${process.env.PARTE1 || ''}${process.env.PARTE2 || ''}` || '').trim();
+        const chaveMontada = `${process.env.PARTE1 || ''}${process.env.PARTE2 || ''}`.trim();
+        const chaveGemini = (
+            process.env.GEMINI_API_KEY_NOVA ||
+            process.env.GEMINI_API_KEY ||
+            chaveMontada
+        ).trim();
 
         if (!chaveGemini) {
             textoIA = "Erro: Falha ao gerar o laudo com a IA. A imagem e o seu relato foram guardados em segurança para análise médica humana.";
@@ -164,7 +169,7 @@ export const enviarMensagem = async (req, res) => {
             try {
                 const geminiClient = new GoogleGenerativeAI(chaveGemini);
                 const model = geminiClient.getGenerativeModel({
-                    model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"
+                    model: process.env.GEMINI_MODEL || "gemini-2.5-flash"
                 });
 
                 const tempoInicio = Date.now();
