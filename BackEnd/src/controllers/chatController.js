@@ -169,7 +169,7 @@ export const enviarMensagem = async (req, res) => {
             try {
                 const geminiClient = new GoogleGenerativeAI(chaveGemini);
                 const model = geminiClient.getGenerativeModel({
-                    model: process.env.GEMINI_MODEL || "gemini-2.5-flash"
+                    model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"
                 });
 
                 const tempoInicio = Date.now();
