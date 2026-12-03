@@ -145,7 +145,7 @@ export const enviarMensagem = async (req, res) => {
         } else {
             try {
                 const geminiClient = new GoogleGenerativeAI(process.env.GEMINI_API_KEY.trim());
-                const model = geminiClient.getGenerativeModel({ model: "gemini-2.5-flash" });
+                const model = geminiClient.getGenerativeModel({ model: "gemini-3.5-flash-lite" });
 
                 const tempoInicio = Date.now();
                 const result = await model.generateContent(conteudoParaIA);
