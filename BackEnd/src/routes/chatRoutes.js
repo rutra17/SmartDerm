@@ -7,8 +7,11 @@ import { criarConsulta, listarConsultas, listarMensagens, enviarMensagem, listar
 const router = express.Router();
 
 // Configura o Multer na memória da RAM
-const upload = multer({ storage: multer.memoryStorage() });
-// Aplica a sua segurança a todas as rotas de chat
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 }
+});
+
 router.use(autenticar);
 // Rotas
 router.get('/medicos', listarMedicos);

@@ -113,10 +113,22 @@ export const enviarMensagem = async (req, res) => {
             const nomeArquivo = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${extensao}`;
 
             try {
-                await minioClient.putObject(BUCKET_NAME, nomeArquivo, imagem.buffer, imagem.size);
+                const bucketExiste = await minioClient.bucketExists(BUCKET_NAME);
+                if (!bucketExiste) {
+                    await minioClient.makeBucket(BUCKET_NAME);
+                }
+
+                await minioClient.putObject(
+                    BUCKET_NAME,
+                    nomeArquivo,
+                    imagem.buffer,
+                    imagem.size,
+                    { 'Content-Type': imagem.mimetype || 'image/jpeg' }
+                );
+
                 imagemUrl = `https://r9c8afcgfedu1s2dwalcfnmh.37.27.81.229.sslip.io/${BUCKET_NAME}/${nomeArquivo}`;
             } catch (minioError) {
-                console.error("Aviso: falha ao enviar imagem ao MinIO (continuando fluxo):", minioError.message);
+                console.error("Aviso: falha ao enviar imagem ao MinIO (continuando fluxo):", minioError);
                 imagemUrl = null;
             }
 

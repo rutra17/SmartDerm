@@ -1,14 +1,15 @@
 import * as Minio from 'minio';
 import 'dotenv/config';
+import { Client } from 'minio';
 
 const minioPort = Number(process.env.MINIO_PORT || 9005);
 
-export const minioClient = new Minio.Client({
+export const minioClient = new Client({
     endPoint: process.env.MINIO_ENDPOINT || 'minio',
     port: minioPort,
     useSSL: false,
-    accessKey: process.env.MINIO_ROOT_USER,
-    secretKey: process.env.MINIO_ROOT_PASSWORD
+    accessKey: process.env.MINIO_ROOT_USER || 'minio_smartderm',
+    secretKey: process.env.MINIO_ROOT_PASSWORD || 'SmartDermStorage2026'
 });
 
 const bucketName = 'imagens-medicas';
