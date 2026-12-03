@@ -59,7 +59,8 @@ services:
       - "9005:9005"
       - "9008:9008"
     volumes:
-      - minio_data_v3:/data
+      - pg_data:
+      - minio_data_v3:
     restart: always
 
 # ==========================================

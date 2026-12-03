@@ -1,26 +1,25 @@
 import * as Minio from 'minio';
 import 'dotenv/config';
 
-// Cria a ligação com o contentor do MinIO que está a rodar no seu Docker
+const minioPort = Number(process.env.MINIO_PORT || 9005);
+
 export const minioClient = new Minio.Client({
-    endPoint: 'minio',
-    port: 9000,
+    endPoint: process.env.MINIO_ENDPOINT || 'minio',
+    port: minioPort,
     useSSL: false,
-    accessKey: process.env.MINIO_ROOT_USER,      
-    secretKey: process.env.MINIO_ROOT_PASSWORD   
+    accessKey: process.env.MINIO_ROOT_USER,
+    secretKey: process.env.MINIO_ROOT_PASSWORD
 });
 
 const bucketName = 'imagens-medicas';
 
-// Função que arranca sozinha para garantir que o "cofre" (Bucket) existe
 async function inicializarMinio() {
     try {
         const existe = await minioClient.bucketExists(bucketName);
         if (!existe) {
             await minioClient.makeBucket(bucketName, 'us-east-1');
             console.log(`📦 Bucket '${bucketName}' criado com sucesso no MinIO!`);
-            
-            // Define uma política para permitir que o Front-End veja as imagens geradas
+
             const policy = {
                 Version: '2012-10-17',
                 Statement: [
@@ -38,7 +37,7 @@ async function inicializarMinio() {
             console.log(`📦 Bucket '${bucketName}' já está pronto no MinIO.`);
         }
     } catch (error) {
-        console.error("❌ Erro ao conectar/criar bucket no MinIO:", error);
+        console.error("❌ Erro ao conectar/criar bucket no MinIO:", error.message);
     }
 }
 

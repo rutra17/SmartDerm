@@ -6,17 +6,16 @@ import crypto from 'crypto';
 const prisma = new PrismaClient();
 const BUCKET_NAME = 'imagens-medicas';
 
-// Inicializa a IA do Google com a sua chave
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 
 export const criarConsulta = async (req, res) => {
     try {
-        const { nome_paciente, medicoId } = req.body; // Agora recebe o medicoId
+        const { nome_paciente, medicoId } = req.body;
         const novaConsulta = await prisma.consulta.create({
             data: {
                 nome_paciente,
                 pacienteId: req.usuario.id,
-                medicoId: medicoId || null // Guarda o médico escolhido, ou nulo se não escolheu
+                medicoId: medicoId || null
             }
         });
         res.status(201).json(novaConsulta);
@@ -65,30 +64,28 @@ export const listarMedicos = async (req, res) => {
 export const enviarMensagem = async (req, res) => {
     try {
         const { consultaId, texto, ia_utilizada, prompt_utilizado } = req.body;
-        const imagem = req.file; 
+        const imagem = req.file;
+
+        if (!consultaId) {
+            return res.status(400).json({ erro: "consultaId é obrigatório." });
+        }
 
         let imagemUrl = null;
-        let conteudoParaIA = [];
+        const conteudoParaIA = [];
 
         const temRelato = texto && texto.trim() !== "" && texto.trim() !== "Imagem enviada para triagem.";
         const textoDoPaciente = temRelato ? texto.trim() : "Imagem enviada para triagem.";
 
-        // ---------------------------------------------------------
-        // 1. ENGENHARIA DE PROMPTS (Buscando do PostgreSQL)
-        // ---------------------------------------------------------
-        // Fallback de segurança absoluto (caso o banco de dados falhe ou o prompt seja apagado)
         let instrucaoEspecial = "Você é um assistente de pré-triagem dermatológica. Forneça uma análise clínica objetiva, educada e preliminar da lesão mostrada.";
 
         try {
-            // Procura a instrução exata que o usuário selecionou no Front-End
             const promptDb = await prisma.prompt.findUnique({
-                where: { chave: prompt_utilizado }
+                where: { chave: prompt_utilizado || 'padrao' }
             });
 
             if (promptDb && promptDb.ativo) {
                 instrucaoEspecial = promptDb.instrucao;
-            } else if (prompt_utilizado !== 'padrao') {
-                // Se a IA pedir um prompt que foi apagado/desativado, tenta puxar o padrão
+            } else if ((prompt_utilizado || 'padrao') !== 'padrao') {
                 const promptPadrao = await prisma.prompt.findUnique({
                     where: { chave: 'padrao' }
                 });
@@ -100,9 +97,6 @@ export const enviarMensagem = async (req, res) => {
             console.error("Erro ao buscar prompt dinâmico, usando rede de segurança:", dbError);
         }
 
-        // ---------------------------------------------------------
-        // 2. A MÁGICA DO CONTEXTO
-        // ---------------------------------------------------------
         let textoFinalParaIA = `[INSTRUÇÃO DE SISTEMA]: ${instrucaoEspecial}\n\n`;
 
         if (temRelato) {
@@ -110,18 +104,21 @@ export const enviarMensagem = async (req, res) => {
         } else {
             textoFinalParaIA += `[CONTEXTO CLÍNICO]: O paciente não enviou nenhuma história clínica ou relato em texto, forneceu apenas a imagem. Faça a sua análise baseando-se estritamente na avaliação morfológica visual da imagem.`;
         }
-        
+
         conteudoParaIA.push(textoFinalParaIA);
 
-        // ---------------------------------------------------------
-        // 3. PROCESSAMENTO DA IMAGEM E MINIO
-        // ---------------------------------------------------------
         if (imagem) {
-            const extensao = imagem.originalname.split('.').pop();
+            const partesNome = imagem.originalname ? imagem.originalname.split('.') : ['jpg'];
+            const extensao = partesNome.length > 1 ? partesNome.pop() : 'jpg';
             const nomeArquivo = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${extensao}`;
 
-            await minioClient.putObject(BUCKET_NAME, nomeArquivo, imagem.buffer, imagem.size);
-            imagemUrl = `https://r9c8afcgfedu1s2dwalcfnmh.37.27.81.229.sslip.io/${BUCKET_NAME}/${nomeArquivo}`;
+            try {
+                await minioClient.putObject(BUCKET_NAME, nomeArquivo, imagem.buffer, imagem.size);
+                imagemUrl = `https://r9c8afcgfedu1s2dwalcfnmh.37.27.81.229.sslip.io/${BUCKET_NAME}/${nomeArquivo}`;
+            } catch (minioError) {
+                console.error("Aviso: falha ao enviar imagem ao MinIO (continuando fluxo):", minioError.message);
+                imagemUrl = null;
+            }
 
             conteudoParaIA.push({
                 inlineData: {
@@ -131,7 +128,6 @@ export const enviarMensagem = async (req, res) => {
             });
         }
 
-        // Grava a mensagem do Paciente no banco
         await prisma.mensagem.create({
             data: {
                 consultaId,
@@ -141,27 +137,25 @@ export const enviarMensagem = async (req, res) => {
             }
         });
 
-        // ---------------------------------------------------------
-        // 4. CHAMADA AO GOOGLE GEMINI
-        // ---------------------------------------------------------
         let textoIA = "";
         let tempoDeProcessamento = 0;
-        try {
-            const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-            
-            const tempoInicio = Date.now();
-            
-            const result = await model.generateContent(conteudoParaIA);
-            textoIA = result.response.text();
-            
-            const tempoFim = Date.now();
-            tempoDeProcessamento = tempoFim - tempoInicio;
 
-        } catch (iaError) {
-            console.error("Erro na API do Gemini:", iaError);
+        if (!process.env.GEMINI_API_KEY) {
             textoIA = "Erro: Falha ao gerar o laudo com a IA. A imagem e o seu relato foram guardados em segurança para análise médica humana.";
+        } else {
+            try {
+                const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+                const tempoInicio = Date.now();
+                const result = await model.generateContent(conteudoParaIA);
+                textoIA = result.response.text();
+                const tempoFim = Date.now();
+                tempoDeProcessamento = tempoFim - tempoInicio;
+            } catch (iaError) {
+                console.error("Erro na API do Gemini:", iaError);
+                textoIA = "Erro: Falha ao gerar o laudo com a IA. A imagem e o seu relato foram guardados em segurança para análise médica humana.";
+            }
         }
-        // Grava a resposta da IA no banco, AGORA COM A LATÊNCIA
+
         const iaMensagem = await prisma.mensagem.create({
             data: {
                 consultaId,
@@ -174,18 +168,17 @@ export const enviarMensagem = async (req, res) => {
         });
 
         res.status(200).json({ sucesso: true, iaMensagem });
-
     } catch (error) {
         console.error("Erro no chat:", error);
         res.status(500).json({ erro: "Erro interno ao processar a mensagem." });
     }
 };
-// Busca os prompts ativos para exibir no menu do paciente
+
 export const listarPromptsAtivos = async (req, res) => {
     try {
         const prompts = await prisma.prompt.findMany({
             where: { ativo: true },
-            select: { titulo: true, chave: true }, // Só precisamos do nome e da chave para o menu
+            select: { titulo: true, chave: true },
             orderBy: { criadoEm: 'asc' }
         });
         res.json(prompts);
