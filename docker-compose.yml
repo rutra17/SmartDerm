@@ -26,7 +26,7 @@ services:
       - MINIO_ROOT_PASSWORD=SmartDermStorage2026
       - JWT_SECRET=ARTORIA
       - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - GEMINI_API_KEY_NOVA=AQ.Ab8RN6IZWbXSdiB4K3jGaA6pSuoWYvR72HssxCPNAd88fs3trQ
+      - GEMINI_API_KEY_NOVA=AQ.Ab8RN6L2eT5MsDhZAmSJprEaRW--ijMz-ZScgyMcAi_-E5QAFg
     depends_on:
       - postgres
       - minio
