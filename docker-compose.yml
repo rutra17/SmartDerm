@@ -59,8 +59,7 @@ services:
       - "9005:9005"
       - "9008:9008"
     volumes:
-      - pg_data:
-      - minio_data_v3:
+      - minio_data_v3:/data
     restart: always
 
 # ==========================================
@@ -69,4 +68,4 @@ services:
 # Isto garante que, se o servidor for desligado, os seus pacientes e imagens não desaparecem!
 volumes:
   pg_data:
-  minio_data:
+  minio_data_v3:
