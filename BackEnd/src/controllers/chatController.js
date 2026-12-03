@@ -107,6 +107,8 @@ export const enviarMensagem = async (req, res) => {
 
         conteudoParaIA.push(textoFinalParaIA);
 
+        let avisoMinio = null;
+
         if (imagem) {
             const partesNome = imagem.originalname ? imagem.originalname.split('.') : ['jpg'];
             const extensao = partesNome.length > 1 ? partesNome.pop() : 'jpg';
@@ -128,6 +130,7 @@ export const enviarMensagem = async (req, res) => {
 
                 imagemUrl = `https://r9c8afcgfedu1s2dwalcfnmh.37.27.81.229.sslip.io/${BUCKET_NAME}/${nomeArquivo}`;
             } catch (minioError) {
+                avisoMinio = minioError?.message || 'Erro desconhecido ao acessar o MinIO';
                 console.error("Aviso: falha ao enviar imagem ao MinIO (continuando fluxo):", minioError);
                 imagemUrl = null;
             }
@@ -138,7 +141,10 @@ export const enviarMensagem = async (req, res) => {
                     mimeType: imagem.mimetype
                 }
             });
+            res.status(200).json({ sucesso: true, iaMensagem, avisoMinio });
         }
+
+        
 
         await prisma.mensagem.create({
             data: {
