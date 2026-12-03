@@ -164,7 +164,7 @@ export const enviarMensagem = async (req, res) => {
         ).trim();
 
         if (!chaveGemini) {
-            textoIA = "Erro: Falha ao gerar o laudo com a IA. A imagem e o seu relato foram guardados em segurança para análise médica humana.";
+            textoIA = "Erro: Falha ao gerar o laudo com a IA. A imagem e o seu relato foram guardados em segurança para análise médico(a) humana.";
         } else {
             try {
                 const geminiClient = new GoogleGenerativeAI(chaveGemini);
