@@ -4,9 +4,11 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import crypto from 'crypto';
 
 const prisma = new PrismaClient();
-const BUCKET_NAME = 'imagens-medicas';
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
+const BUCKET_NAME = process.env.MINIO_BUCKET || 'imagens-medicas';
+const MINIO_PUBLIC_URL = (
+    process.env.MINIO_PUBLIC_URL ||
+    `https://r9c8afcgfedu1s2dwalcfnmh.37.27.81.229.sslip.io/${BUCKET_NAME}`
+).replace(/\/+$/, '');
 
 export const criarConsulta = async (req, res) => {
     try {
@@ -128,7 +130,7 @@ export const enviarMensagem = async (req, res) => {
                     { 'Content-Type': imagem.mimetype || 'image/jpeg' }
                 );
 
-                imagemUrl = `https://r9c8afcgfedu1s2dwalcfnmh.37.27.81.229.sslip.io/${BUCKET_NAME}/${nomeArquivo}`;
+                imagemUrl = `${MINIO_PUBLIC_URL}/${nomeArquivo}`;
             } catch (minioError) {
                 avisoMinio = minioError?.message || 'Erro desconhecido ao acessar o MinIO';
                 console.error("Aviso: falha ao enviar imagem ao MinIO (continuando fluxo):", minioError);
@@ -138,13 +140,10 @@ export const enviarMensagem = async (req, res) => {
             conteudoParaIA.push({
                 inlineData: {
                     data: imagem.buffer.toString("base64"),
-                    mimeType: imagem.mimetype
+                    mimeType: imagem.mimetype || 'image/jpeg'
                 }
             });
-            res.status(200).json({ sucesso: true, iaMensagem, avisoMinio });
         }
-
-        
 
         await prisma.mensagem.create({
             data: {
@@ -164,7 +163,9 @@ export const enviarMensagem = async (req, res) => {
         } else {
             try {
                 const geminiClient = new GoogleGenerativeAI(chaveGemini);
-                const model = geminiClient.getGenerativeModel({ model: "gemini-3.5-flash-lite" });
+                const model = geminiClient.getGenerativeModel({
+                    model: process.env.GEMINI_MODEL || "gemini-2.5-flash"
+                });
 
                 const tempoInicio = Date.now();
                 const result = await model.generateContent(conteudoParaIA);
@@ -188,7 +189,7 @@ export const enviarMensagem = async (req, res) => {
             }
         });
 
-        res.status(200).json({ sucesso: true, iaMensagem });
+        res.status(200).json({ sucesso: true, iaMensagem, avisoMinio });
     } catch (error) {
         console.error("Erro no chat:", error);
         res.status(500).json({ erro: "Erro interno ao processar a mensagem." });
