@@ -50,7 +50,7 @@ services:
   # 4. STORAGE DE IMAGENS (MinIO - S3)
   # ==========================================
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
     command: server /data --address ":9005" --console-address ":9008"
     environment:
       MINIO_ROOT_USER: minio_smartderm
