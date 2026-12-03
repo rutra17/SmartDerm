@@ -155,7 +155,7 @@ export const enviarMensagem = async (req, res) => {
                 tempoDeProcessamento = tempoFim - tempoInicio;
             } catch (iaError) {
                 console.error("Erro na API do Gemini:", iaError);
-                textoIA = "Erro: Falha ao gerar o laudo com a IA. A imagem e o seu relato foram guardados em segurança para análise médica humana.";
+                textoIA = `Erro: Falha ao gerar o laudo com a IA (${iaError?.message || "erro desconhecido"}). A imagem e o seu relato foram guardados em segurança para análise médica humana.`;
             }
         }
 
